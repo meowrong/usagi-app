@@ -230,6 +230,24 @@
         min-height: 38px;
       }
     }
+
+    /* 電子收據票券樣式（左右半圓缺口＋柔和紙張陰影） */
+    .receipt-paper-wrap {
+      filter: drop-shadow(0 16px 28px rgba(59, 35, 20, 0.24));
+    }
+    .receipt-notch-row {
+      position: relative;
+      height: 22px;
+      background-color: #FFFDF9;
+      -webkit-mask-image:
+        radial-gradient(circle 10px at 0% 50%, transparent 9.5px, #000 10px),
+        radial-gradient(circle 10px at 100% 50%, transparent 9.5px, #000 10px);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        radial-gradient(circle 10px at 0% 50%, transparent 9.5px, #000 10px),
+        radial-gradient(circle 10px at 100% 50%, transparent 9.5px, #000 10px);
+      mask-composite: intersect;
+    }
   </style>
 </head>
 <body class="min-h-screen font-sans antialiased selection:bg-usagi selection:text-cocoa overflow-x-hidden">
@@ -1388,7 +1406,7 @@
   </div>
 
   <!-- ==================== 彈窗 3：自訂確認框（禁用原生 confirm/alert） ==================== -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/50 backdrop-blur-xs p-4">
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-cocoa/50 backdrop-blur-xs p-4">
     <div class="bg-white border-2 border-cocoa rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
       <div class="w-16 h-16 mx-auto rounded-full bg-usagi-light border-2 border-cocoa flex items-center justify-center overflow-hidden p-1">
         <img
@@ -1777,6 +1795,217 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 8：單筆收支電子收據視窗 (Receipt Modal) ==================== -->
+  <div
+    id="receipt-modal"
+    class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-cocoa/45 backdrop-blur-md p-3 sm:p-5 overflow-y-auto"
+    style="-webkit-overflow-scrolling: touch;"
+  >
+    <div class="w-full max-w-md my-auto py-2 space-y-3.5">
+      <!-- 頂部列：交易日期 + 關閉按鈕 -->
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div class="inline-flex items-center gap-1.5 bg-cream-50/90 border border-white/60 text-cocoa text-xs font-black px-3 py-1.5 rounded-full shadow-xs">
+          <span>🗓️</span>
+          <span id="receipt-header-date">2026年12月11日</span>
+        </div>
+        <button
+          id="btn-close-receipt"
+          type="button"
+          class="usagi-btn inline-flex items-center gap-1 bg-white/90 hover:bg-usagi-light text-cocoa border-2 border-cocoa text-xs font-black px-3.5 py-1.5 rounded-full shadow-btn-sm cursor-pointer"
+        >
+          <span>✕ 關閉</span>
+        </button>
+      </div>
+
+      <!-- 上半部：擬真電子收據紙張卡片（含左右半圓缺口 + 底部波浪鋸齒撕線） -->
+      <div class="receipt-paper-wrap w-full">
+        <!-- 收據頂部品牌區 -->
+        <div class="bg-[#FFFDF9] rounded-t-3xl px-5 pt-5 pb-3 text-center">
+          <div class="inline-flex items-center justify-center gap-2">
+            <img
+              src="趴兔.jpg"
+              alt="烏薩奇"
+              style="mix-blend-mode: multiply;"
+              class="w-9 h-9 object-contain mix-blend-multiply select-none"
+            />
+            <div class="text-left">
+              <div class="text-base font-black tracking-tight text-cocoa leading-tight">Usagi's Wallet 🥕</div>
+              <div id="receipt-subtitle" class="text-[11px] font-bold text-cocoa-light tracking-widest">消費收據 · OFFICIAL RECEIPT</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 票券左右半圓缺口 + 中間虛線分隔 -->
+        <div class="receipt-notch-row flex items-center px-4">
+          <div class="w-full border-t-2 border-dashed border-cream-300"></div>
+        </div>
+
+        <!-- 收據主要內容區 -->
+        <div class="bg-[#FFFDF9] px-5 pt-3 pb-4 space-y-4">
+          <!-- 主標區：左側分類圖示＋品項＋分類標籤 ｜ 右側大字金額 -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <div
+                id="receipt-cat-icon"
+                class="w-11 h-11 shrink-0 rounded-2xl bg-usagi-light border-2 border-cocoa/15 flex items-center justify-center text-xl shadow-2xs"
+              >
+                🍱
+              </div>
+              <div class="min-w-0">
+                <h3 id="receipt-item-name" class="text-base font-black text-cocoa leading-snug break-words">
+                  品項名稱
+                </h3>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span id="receipt-cat-badge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-cream-100 text-cocoa border border-cocoa/15">
+                    飲食
+                  </span>
+                  <span id="receipt-need-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cream-50 text-cocoa-light border border-cocoa/15">
+                    必要變動
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="shrink-0 text-right">
+              <div id="receipt-amount" class="text-2xl sm:text-[26px] font-black tracking-tight text-coral leading-none">
+                NT$0
+              </div>
+              <span id="receipt-type-label" class="inline-block mt-1 text-[10px] font-bold text-cocoa-light">
+                支出明細
+              </span>
+            </div>
+          </div>
+
+          <div class="border-t border-dashed border-cream-300"></div>
+
+          <!-- 明細欄位條列 -->
+          <dl class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <dt class="font-bold text-cocoa-light shrink-0">付款方式／卡片</dt>
+              <dd class="text-right">
+                <span id="receipt-payment" class="inline-block px-2.5 py-0.5 rounded-lg border font-black text-[11px] bg-cream-100 text-cocoa border-cocoa/25">
+                  現金
+                </span>
+              </dd>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <dt class="font-bold text-cocoa-light shrink-0">分類</dt>
+              <dd id="receipt-category-full" class="font-black text-cocoa text-right">飲食</dd>
+            </div>
+
+            <div id="receipt-note-row" class="hidden flex items-start justify-between gap-3">
+              <dt class="font-bold text-cocoa-light shrink-0">備註／標籤</dt>
+              <dd id="receipt-note-content" class="font-bold text-cocoa text-right break-words max-w-[68%]"></dd>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <dt class="font-bold text-cocoa-light shrink-0">交易編號</dt>
+              <dd class="flex items-center gap-1.5">
+                <code id="receipt-tx-code" class="font-mono text-[11px] font-black text-cocoa bg-cream-100 px-2 py-0.5 rounded-md border border-cocoa/15">
+                  USAGI-000000
+                </code>
+                <button
+                  id="btn-copy-tx-code"
+                  type="button"
+                  title="一鍵複製交易編號"
+                  class="usagi-btn px-2 py-0.5 rounded-md bg-white hover:bg-usagi-light border border-cocoa/30 text-[10px] font-black text-cocoa cursor-pointer"
+                >
+                  📋 複製
+                </button>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="border-t border-dashed border-cream-300"></div>
+
+          <!-- 收據裝飾性條碼 + 間隔排版編號 -->
+          <div class="pt-0.5 flex flex-col items-center gap-1.5">
+            <svg
+              id="receipt-barcode-svg"
+              viewBox="0 0 240 44"
+              class="w-full max-w-[240px] h-11"
+              aria-hidden="true"
+            ></svg>
+            <div
+              id="receipt-barcode-text"
+              class="font-mono text-[10px] font-black text-cocoa-light tracking-[0.26em] text-center select-all"
+            >
+              USAGI-000000
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部波浪鋸齒撕線（SVG 鋸齒邊緣，完美透明透出毛玻璃背景） -->
+        <svg
+          viewBox="0 0 360 14"
+          preserveAspectRatio="none"
+          class="block w-full h-3.5 -mt-px"
+          aria-hidden="true"
+        >
+          <path
+            fill="#FFFDF9"
+            d="M0,0 L360,0 L360,3 L351,13 L342,3 L333,13 L324,3 L315,13 L306,3 L297,13 L288,3 L279,13 L270,3 L261,13 L252,3 L243,13 L234,3 L225,13 L216,3 L207,13 L198,3 L189,13 L180,3 L171,13 L162,3 L153,13 L144,3 L135,13 L126,3 L117,13 L108,3 L99,13 L90,3 L81,13 L72,3 L63,13 L54,3 L45,13 L36,3 L27,13 L18,3 L9,13 L0,3 Z"
+          />
+        </svg>
+      </div>
+
+      <!-- 下半部：這筆算在（即時統計小卡） -->
+      <div class="space-y-2 pt-0.5">
+        <div class="flex items-center gap-1.5 px-1">
+          <span class="inline-flex items-center gap-1 text-[11px] font-black text-cocoa bg-cream-50/90 border border-white/60 px-2.5 py-0.5 rounded-full">
+            <span>📌</span>
+            <span>這筆算在</span>
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- 左卡：當天累計 -->
+          <div class="bg-cream-50/85 backdrop-blur-xs border-2 border-white/70 rounded-2xl p-3 shadow-soft flex flex-col justify-between">
+            <span id="receipt-stat-day-label" class="text-[11px] font-black text-cocoa-light">📅 當天累計</span>
+            <div id="receipt-stat-day-total" class="mt-1 text-lg sm:text-xl font-black text-cocoa tracking-tight">
+              NT$0
+            </div>
+            <span id="receipt-stat-day-meta" class="mt-0.5 text-[10px] font-bold text-cocoa-light">
+              當日總支出 · 0 筆
+            </span>
+          </div>
+
+          <!-- 右卡：當月該分類累計 -->
+          <div class="bg-cream-50/85 backdrop-blur-xs border-2 border-white/70 rounded-2xl p-3 shadow-soft flex flex-col justify-between">
+            <span id="receipt-stat-cat-label" class="text-[11px] font-black text-cocoa-light truncate">🏷️ 當月分類累計</span>
+            <div id="receipt-stat-cat-total" class="mt-1 text-lg sm:text-xl font-black text-cocoa tracking-tight">
+              NT$0
+            </div>
+            <span id="receipt-stat-cat-rank" class="mt-0.5 text-[10px] font-black text-[#B45309]">
+              本月第 1 筆
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作按鈕：編輯此筆 / 刪除 -->
+      <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+        <button
+          id="btn-receipt-edit"
+          type="button"
+          class="usagi-btn w-full py-2.5 px-4 rounded-full bg-usagi hover:bg-usagi-dark border-2 border-cocoa text-cocoa font-black text-xs sm:text-sm shadow-btn-sm flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>✏️</span>
+          <span>編輯此筆</span>
+        </button>
+        <button
+          id="btn-receipt-delete"
+          type="button"
+          class="usagi-btn w-full py-2.5 px-4 rounded-full bg-white/95 hover:bg-blush/35 border-2 border-cocoa text-coral font-black text-xs sm:text-sm shadow-btn-sm flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>🗑️</span>
+          <span>刪除</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== JavaScript 核心邏輯 ==================== -->
   <script>
     (function () {
@@ -1848,6 +2077,16 @@
         '娛樂': '#E07A5F',
         '服飾': '#D98CA3',
         '其他': '#9E8B7B',
+      };
+
+      const CATEGORY_ICONS = {
+        '飲食': '🍱',
+        '生活日用': '🛒',
+        '交通': '🚇',
+        '娛樂': '🎮',
+        '服飾': '👕',
+        '其他': '📦',
+        '收入': '💰',
       };
 
       const PAYMENT_BADGE_STYLES = {
@@ -1987,6 +2226,7 @@
       let currentPose = 'laptop';
       let customBudget = 0; // 0 代表自動以本月總收入作為預算基準
       let confirmActionCallback = null;
+      let activeReceiptRecordId = null;
       let cloudSyncUrl = '';
       let cloudPushTimer = null;
       let cloudSyncInFlight = false;
@@ -3456,7 +3696,7 @@
                 : '<span class="text-cocoa-light/50">-</span>';
 
               return `
-                <tr class="hover:bg-usagi-light/30 transition-colors">
+                <tr data-record-id="${escapeHtml(r.id)}" title="點擊檢視電子收據明細" class="hover:bg-usagi-light/40 transition-colors cursor-pointer">
                   <td class="py-3 px-2 font-bold text-cocoa whitespace-nowrap">${shortDate}</td>
                   <td class="py-3 px-2 whitespace-nowrap">${typeBadge}</td>
                   <td class="py-3 px-2 font-black text-cocoa max-w-[180px] truncate" title="${escapeHtml(r.item)}">${escapeHtml(r.item)}</td>
@@ -3613,6 +3853,197 @@
         const cleanArr = getStandardJsonArray(all);
         document.getElementById('json-record-badge').textContent = `全部月份共 ${cleanArr.length} 筆 JSON 物件`;
         document.getElementById('live-json-preview').value = JSON.stringify(cleanArr, null, 2);
+      }
+
+      // -------------------- 電子收據彈窗 (Receipt Modal) --------------------
+      function formatReceiptTxCode(recordId) {
+        const cleaned = String(recordId || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+        const suffix = cleaned.slice(-6).padStart(6, '0');
+        return `USAGI-${suffix}`;
+      }
+
+      function formatReceiptHeaderDate(dateStr) {
+        const parts = String(dateStr || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+          return String(dateStr || '');
+        }
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+        const w = Number.isNaN(dt.getTime()) ? '' : ` 星期${weekNames[dt.getDay()]}`;
+        return `${parts[0]}年${parts[1]}月${parts[2]}日${w}`;
+      }
+
+      function renderReceiptBarcodeSvg(code) {
+        const svg = document.getElementById('receipt-barcode-svg');
+        if (!svg) return;
+        const bars = [];
+        // 起始保護條
+        bars.push({ x: 6, w: 2.2, h: 40 });
+        bars.push({ x: 10.2, w: 1.2, h: 40 });
+
+        let cursor = 14.2;
+        let seed = 2166136261;
+        for (let i = 0; i < code.length; i++) {
+          seed ^= code.charCodeAt(i);
+          seed = Math.imul(seed, 16777619) >>> 0;
+        }
+
+        const widths = [1.2, 1.9, 2.8, 3.6];
+        const gaps = [1.3, 1.9, 2.6, 3.3];
+        while (cursor < 224) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          const barW = widths[seed & 3];
+          const gapW = gaps[(seed >>> 2) & 3];
+          if (cursor + barW > 225.5) break;
+          bars.push({ x: cursor, w: barW, h: 35 });
+          cursor += barW + gapW;
+        }
+
+        // 結束保護條
+        bars.push({ x: 228.4, w: 1.2, h: 40 });
+        bars.push({ x: 231.8, w: 2.2, h: 40 });
+
+        svg.innerHTML = bars
+          .map((b) => `<rect x="${b.x.toFixed(1)}" y="2" width="${b.w.toFixed(1)}" height="${b.h}" rx="0.3" fill="#3B2314" />`)
+          .join('');
+      }
+
+      function closeReceiptModal() {
+        const modal = document.getElementById('receipt-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeReceiptRecordId = null;
+      }
+
+      function openReceiptModal(target) {
+        if (!target) return;
+        activeReceiptRecordId = target.id;
+        const isInc = target.type === 'income';
+        const txCode = formatReceiptTxCode(target.id);
+
+        document.getElementById('receipt-header-date').textContent = formatReceiptHeaderDate(target.date);
+        document.getElementById('receipt-subtitle').textContent = isInc
+          ? '收入憑證 · INCOME RECEIPT'
+          : '消費收據 · OFFICIAL RECEIPT';
+        document.getElementById('receipt-cat-icon').textContent = CATEGORY_ICONS[target.category] || (isInc ? '💰' : '🧾');
+        document.getElementById('receipt-item-name').textContent = target.item || '未命名品項';
+        document.getElementById('receipt-cat-badge').textContent = target.category || '其他';
+        document.getElementById('receipt-need-badge').textContent =
+          target.need_type || (isInc ? '固定收入' : '必要變動');
+
+        const amtEl = document.getElementById('receipt-amount');
+        amtEl.textContent = `${isInc ? '+' : ''}NT$${Number(target.amount || 0).toLocaleString()}`;
+        amtEl.className = isInc
+          ? 'text-2xl sm:text-[26px] font-black tracking-tight text-sage leading-none'
+          : 'text-2xl sm:text-[26px] font-black tracking-tight text-coral leading-none';
+        document.getElementById('receipt-type-label').textContent = isInc ? '收入明細' : '支出明細';
+
+        const payEl = document.getElementById('receipt-payment');
+        const payStyle = PAYMENT_BADGE_STYLES[target.payment_method] || 'bg-cream-100 text-cocoa border-cocoa/30';
+        payEl.textContent = target.payment_method || '現金';
+        payEl.className = `inline-block px-2.5 py-0.5 rounded-lg border font-black text-[11px] ${payStyle}`;
+
+        document.getElementById('receipt-category-full').textContent =
+          `${target.category || '其他'}${target.sub_category ? ' · ' + target.sub_category : ''}`;
+
+        const noteParts = [];
+        if (target.note && String(target.note).trim()) noteParts.push(String(target.note).trim());
+        if (Array.isArray(target.tags) && target.tags.length > 0) {
+          noteParts.push(target.tags.map((t) => `#${t}`).join(' '));
+        }
+        const noteRow = document.getElementById('receipt-note-row');
+        if (noteParts.length > 0) {
+          document.getElementById('receipt-note-content').textContent = noteParts.join(' · ');
+          noteRow.classList.remove('hidden');
+        } else {
+          noteRow.classList.add('hidden');
+        }
+
+        document.getElementById('receipt-tx-code').textContent = txCode;
+        document.getElementById('receipt-barcode-text').textContent = txCode;
+        renderReceiptBarcodeSvg(txCode);
+
+        // 下半部即時統計小卡 1：當天累計（該日期總支出）
+        const sameDayExpenses = records.filter((r) => r.type !== 'income' && r.date === target.date);
+        const dayExpSum = sameDayExpenses.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const shortDay = String(target.date || '').slice(5).replace('-', '/');
+        document.getElementById('receipt-stat-day-label').textContent = shortDay
+          ? `📅 當天累計 (${shortDay})`
+          : '📅 當天累計';
+        document.getElementById('receipt-stat-day-total').textContent = `NT$${dayExpSum.toLocaleString()}`;
+        document.getElementById('receipt-stat-day-meta').textContent =
+          `當日總支出 · 共 ${sameDayExpenses.length} 筆`;
+
+        // 下半部即時統計小卡 2：當月該分類累計與第 X 筆
+        const ym = String(target.date || selectedMonth || getCurrentYearMonth()).slice(0, 7);
+        const mNum = getMonthNumber(ym);
+        const sameMonthCat = records
+          .filter(
+            (r) =>
+              typeof r.date === 'string' &&
+              r.date.startsWith(ym) &&
+              r.category === target.category &&
+              (r.type === 'income') === isInc
+          )
+          .sort((a, b) => {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            return String(a.id).localeCompare(String(b.id));
+          });
+        const catSum = sameMonthCat.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const rankIdx = sameMonthCat.findIndex((r) => r.id === target.id);
+        const rankNum = rankIdx >= 0 ? rankIdx + 1 : sameMonthCat.length;
+
+        document.getElementById('receipt-stat-cat-label').textContent =
+          `🏷️ ${mNum}月「${target.category || '其他'}」累計`;
+        document.getElementById('receipt-stat-cat-total').textContent = `NT$${catSum.toLocaleString()}`;
+        document.getElementById('receipt-stat-cat-rank').textContent =
+          `本月第 ${rankNum} 筆（共 ${sameMonthCat.length} 筆）`;
+
+        const modal = document.getElementById('receipt-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.scrollTop = 0;
+      }
+
+      function startEditRecord(target, scrollToForm = false) {
+        if (!target) return;
+        setFormType(target.type || 'expense');
+        document.getElementById('f-edit-id').value = target.id;
+        document.getElementById('f-date').value = target.date;
+        document.getElementById('f-item').value = target.item;
+        document.getElementById('f-amount').value = target.amount;
+        document.getElementById('f-category').value = target.category;
+        updateSubcategoryDatalist(target.category);
+        document.getElementById('f-subcategory').value = target.sub_category || '';
+        document.getElementById('f-payment').value = target.payment_method || '現金';
+        document.getElementById('f-needtype').value = target.need_type || '必要變動';
+        document.getElementById('f-tags').value = (target.tags || []).join(', ');
+
+        document.getElementById('form-mode-badge').classList.remove('hidden');
+        document.getElementById('btn-cancel-edit').classList.remove('hidden');
+        document.getElementById('btn-submit-form').textContent = '💾 儲存修改';
+        if (scrollToForm) {
+          document.getElementById('record-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        document.getElementById('f-item').focus();
+        usagiSpeak(`正在編輯「${target.item}」，改好按儲存就可以囉！`, false);
+      }
+
+      function promptDeleteRecord(target, onDeleted = null) {
+        if (!target) return;
+        askConfirm(
+          '刪除這筆收支紀錄？',
+          `確定要刪除 ${target.date} 的「${target.item} ($${Number(target.amount).toLocaleString()})」嗎？`,
+          () => {
+            records = records.filter((r) => r.id !== target.id);
+            saveRecords();
+            renderDashboard();
+            if (typeof onDeleted === 'function') onDeleted();
+            showToast(`已刪除「${target.item}」`);
+            usagiSpeak(`呀哈！已經幫你把「${target.item}」從帳本擦掉囉！`, false);
+          }
+        );
       }
 
       // -------------------- 彈窗確認控制 --------------------
@@ -3834,53 +4265,36 @@
           resetFormMode();
         });
 
-        // 8. 明細表操作：一鍵循環切換付款方式、編輯、刪除
+        // 8. 明細表操作：一鍵循環切換付款方式、編輯、刪除，或點擊整列開啟電子收據視窗
         document.getElementById('records-tbody').addEventListener('click', (e) => {
           const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
-          const action = btn.dataset.action;
-          const id = btn.dataset.id;
-          const target = records.find((r) => r.id === id);
-          if (!target) return;
+          if (btn) {
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            const target = records.find((r) => r.id === id);
+            if (!target) return;
 
-          if (action === 'cycle-pay') {
-            const curIdx = PAYMENT_CYCLE.indexOf(target.payment_method);
-            const nextPay = PAYMENT_CYCLE[(curIdx + 1) % PAYMENT_CYCLE.length];
-            target.payment_method = nextPay;
-            saveRecords();
-            renderDashboard();
-            showToast(`「${target.item}」付款方式已切換為 ${nextPay}`);
-            usagiSpeak(`ぷるる！已把「${target.item}」切換成【${nextPay}】囉！`, true);
-          } else if (action === 'edit') {
-            setFormType(target.type || 'expense');
-            document.getElementById('f-edit-id').value = target.id;
-            document.getElementById('f-date').value = target.date;
-            document.getElementById('f-item').value = target.item;
-            document.getElementById('f-amount').value = target.amount;
-            document.getElementById('f-category').value = target.category;
-            updateSubcategoryDatalist(target.category);
-            document.getElementById('f-subcategory').value = target.sub_category || '';
-            document.getElementById('f-payment').value = target.payment_method || '現金';
-            document.getElementById('f-needtype').value = target.need_type || '必要變動';
-            document.getElementById('f-tags').value = (target.tags || []).join(', ');
+            if (action === 'cycle-pay') {
+              const curIdx = PAYMENT_CYCLE.indexOf(target.payment_method);
+              const nextPay = PAYMENT_CYCLE[(curIdx + 1) % PAYMENT_CYCLE.length];
+              target.payment_method = nextPay;
+              saveRecords();
+              renderDashboard();
+              showToast(`「${target.item}」付款方式已切換為 ${nextPay}`);
+              usagiSpeak(`ぷるる！已把「${target.item}」切換成【${nextPay}】囉！`, true);
+            } else if (action === 'edit') {
+              startEditRecord(target, false);
+            } else if (action === 'delete') {
+              promptDeleteRecord(target);
+            }
+            return;
+          }
 
-            document.getElementById('form-mode-badge').classList.remove('hidden');
-            document.getElementById('btn-cancel-edit').classList.remove('hidden');
-            document.getElementById('btn-submit-form').textContent = '💾 儲存修改';
-            document.getElementById('f-item').focus();
-            usagiSpeak(`正在編輯「${target.item}」，改好按儲存就可以囉！`, false);
-          } else if (action === 'delete') {
-            askConfirm(
-              '刪除這筆收支紀錄？',
-              `確定要刪除 ${target.date} 的「${target.item} ($${Number(target.amount).toLocaleString()})」嗎？`,
-              () => {
-                records = records.filter((r) => r.id !== id);
-                saveRecords();
-                renderDashboard();
-                showToast(`已刪除「${target.item}」`);
-                usagiSpeak(`呀哈！已經幫你把「${target.item}」從帳本擦掉囉！`, false);
-              }
-            );
+          const row = e.target.closest('tr[data-record-id]');
+          if (!row) return;
+          const target = records.find((r) => r.id === row.dataset.recordId);
+          if (target) {
+            openReceiptModal(target);
           }
         });
 
@@ -4338,6 +4752,52 @@
           const saved = persistCloudUrlFromInput();
           if (saved === null) return;
           await pushToCloud({ silent: false, targetUrl: saved });
+        });
+
+        // 19. 單筆收支電子收據視窗 (Receipt Modal) 事件
+        const receiptModal = document.getElementById('receipt-modal');
+        document.getElementById('btn-close-receipt').addEventListener('click', closeReceiptModal);
+        receiptModal.addEventListener('click', (e) => {
+          if (e.target === receiptModal) closeReceiptModal();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !receiptModal.classList.contains('hidden')) {
+            closeReceiptModal();
+          }
+        });
+
+        document.getElementById('btn-copy-tx-code').addEventListener('click', async () => {
+          const txCode = document.getElementById('receipt-tx-code').textContent.trim();
+          if (!txCode) return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(txCode);
+            } else {
+              const tmp = document.createElement('textarea');
+              tmp.value = txCode;
+              tmp.style.position = 'fixed';
+              tmp.style.opacity = '0';
+              document.body.appendChild(tmp);
+              tmp.select();
+              document.execCommand('copy');
+              document.body.removeChild(tmp);
+            }
+            showToast(`已複製交易編號：${txCode}`);
+          } catch (err) {
+            showToast('複製失敗，請手動選取編號複製', true);
+          }
+        });
+
+        document.getElementById('btn-receipt-edit').addEventListener('click', () => {
+          const target = records.find((r) => r.id === activeReceiptRecordId);
+          closeReceiptModal();
+          if (target) startEditRecord(target, true);
+        });
+
+        document.getElementById('btn-receipt-delete').addEventListener('click', () => {
+          const target = records.find((r) => r.id === activeReceiptRecordId);
+          if (!target) return;
+          promptDeleteRecord(target, () => closeReceiptModal());
         });
       }
 
