@@ -528,6 +528,15 @@
             <!-- 若使用者上傳了自訂圖片，也可選擇切換，預設顯示精準正版 SVG -->
             <img id="custom-avatar-stage" src="烏薩奇頭貼.jpg" alt="自訂吉祥物圖片" class="hidden w-40 h-40 object-contain rounded-2xl border-2 border-cocoa/20 bg-cream-50 p-1" />
 
+            <!-- 跨平台（含手機 iOS Safari / Android）即時去背動畫畫布 -->
+            <canvas
+              id="usagi-stage-canvas"
+              width="280"
+              height="280"
+              aria-hidden="true"
+              class="hidden relative z-10 w-44 h-44 rounded-2xl pointer-events-none"
+            ></canvas>
+
             <!-- 🎧 耳機記帳造型專用：敲電腦動畫 -->
             <video
               id="usagi-laptop-video"
@@ -536,6 +545,8 @@
               loop
               muted
               playsinline
+              webkit-playsinline
+              preload="auto"
               style="filter: url(#usagi-remove-black);"
               class="w-44 h-44 object-contain rounded-2xl bg-transparent"
             ></video>
@@ -548,6 +559,8 @@
               loop
               muted
               playsinline
+              webkit-playsinline
+              preload="auto"
               style="filter: url(#usagi-remove-black);"
               class="hidden w-44 h-44 object-contain rounded-2xl bg-transparent"
             ></video>
@@ -560,6 +573,8 @@
               loop
               muted
               playsinline
+              webkit-playsinline
+              preload="auto"
               style="filter: url(#usagi-remove-black);"
               class="hidden w-44 h-44 object-contain rounded-2xl bg-transparent"
             ></video>
@@ -722,10 +737,13 @@
             </p>
           </div>
 
-          <!-- 右下角正版迷你烏薩奇 -->
-          <svg viewBox="35 8 175 215" class="w-12 h-14 absolute -bottom-1 right-1.5 opacity-95 pointer-events-none">
-            <use href="#usagi-full-sitting-mini" />
-          </svg>
+          <!-- 右下角迷你烏薩奇 -->
+          <img
+            src="趴兔.jpg"
+            alt="烏薩奇"
+            style="mix-blend-mode: multiply;"
+            class="w-14 h-14 object-contain mix-blend-multiply absolute -bottom-0.5 right-1 opacity-95 pointer-events-none select-none"
+          />
         </div>
 
         <!-- 卡片 2：本月總收入 -->
@@ -1226,10 +1244,13 @@
 
         <!-- 附帶正版迷你烏薩奇頭貼的 2 點動態財務洞察 -->
         <div class="bg-gradient-to-r from-[#FFF9DB] to-[#FFF4C2] border-2 border-[#F3C64F] rounded-2xl p-3.5 flex items-start gap-3">
-          <div class="w-12 h-14 shrink-0 flex items-center justify-center">
-            <svg viewBox="35 8 175 215" class="w-12 h-14">
-              <use href="#usagi-full-sitting-mini" />
-            </svg>
+          <div class="w-14 h-14 shrink-0 flex items-center justify-center">
+            <img
+              src="趴兔.jpg"
+              alt="烏薩奇"
+              style="mix-blend-mode: multiply;"
+              class="w-14 h-14 object-contain mix-blend-multiply select-none"
+            />
           </div>
           <ul id="dynamic-insights-list" class="text-xs text-cocoa space-y-1.5 leading-relaxed list-disc pl-3.5 font-medium">
             <!-- JS 動態計算更新 -->
@@ -1359,10 +1380,13 @@
   <!-- ==================== 彈窗 3：自訂確認框（禁用原生 confirm/alert） ==================== -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/50 backdrop-blur-xs p-4">
     <div class="bg-white border-2 border-cocoa rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
-      <div class="w-16 h-16 mx-auto rounded-full bg-usagi-light border-2 border-cocoa flex items-center justify-center overflow-hidden">
-        <svg viewBox="32 8 176 176" class="w-full h-full">
-          <use href="#usagi-avatar-head" />
-        </svg>
+      <div class="w-16 h-16 mx-auto rounded-full bg-usagi-light border-2 border-cocoa flex items-center justify-center overflow-hidden p-1">
+        <img
+          src="趴兔.jpg"
+          alt="烏薩奇"
+          style="mix-blend-mode: multiply;"
+          class="w-full h-full object-contain mix-blend-multiply select-none"
+        />
       </div>
       <h3 id="confirm-modal-title" class="text-base font-black text-cocoa">確定要執行嗎？</h3>
       <p id="confirm-modal-desc" class="text-xs text-cocoa-light leading-relaxed"></p>
@@ -1922,7 +1946,7 @@
           id: 'fixed-mgmt',
           icon: '🏢',
           item: '管理費',
-          amount: 2000,
+          amount: 2800,
           category: '生活日用',
           sub_category: '居家用品',
           payment_method: '銀行轉帳',
@@ -1932,13 +1956,13 @@
         {
           id: 'fixed-phone',
           icon: '📱',
-          item: '電話費',
-          amount: 499,
+          item: '電信費',
+          amount: 488,
           category: '生活日用',
           sub_category: '通訊費',
           payment_method: '信用卡',
           need_type: '固定支出',
-          tags: ['固定開銷', '電話費'],
+          tags: ['固定開銷', '電信費'],
         },
       ];
 
@@ -2104,6 +2128,20 @@
             fixedItems = Array.isArray(parsedFixed)
               ? parsedFixed
               : JSON.parse(JSON.stringify(DEFAULT_FIXED_ITEMS));
+            // 若瀏覽器先前已存有舊版預設金額，自動更新為新的預設金額與名稱（不影響使用者自訂項目）
+            let fixedMigrated = false;
+            fixedItems.forEach((fx) => {
+              if (fx && fx.id === 'fixed-mgmt' && Number(fx.amount) === 2000) {
+                fx.amount = 2800;
+                fixedMigrated = true;
+              } else if (fx && fx.id === 'fixed-phone' && fx.item === '電話費' && Number(fx.amount) === 499) {
+                fx.item = '電信費';
+                fx.amount = 488;
+                fx.tags = ['固定開銷', '電信費'];
+                fixedMigrated = true;
+              }
+            });
+            if (fixedMigrated) saveFixedItems();
           }
 
           const rawAccounts = localStorage.getItem(ACCOUNTS_KEY);
@@ -2556,25 +2594,167 @@
           .join('');
       }
 
-      // -------------------- 主舞台造型影片切換 --------------------
+      // -------------------- 主舞台造型影片切換（含手機版 Canvas 即時去背 + 本機 SVG 濾鏡自動備援） --------------------
+      let activePoseVideo = null;
+      let stageKeyingMode = window.location.protocol === 'file:' ? 'pending-file' : 'pending-http';
+      let stageRafId = null;
+      let lastKeyedVideoEl = null;
+      let lastKeyedVideoTime = -1;
+      let stageCanvasCtx = null;
+
+      function getStageCanvasContext() {
+        if (stageCanvasCtx) return stageCanvasCtx;
+        const canvas = document.getElementById('usagi-stage-canvas');
+        if (!canvas) return null;
+        stageCanvasCtx = canvas.getContext('2d', { willReadFrequently: true });
+        return stageCanvasCtx;
+      }
+
+      function applyVideoDisplayMode(video, isActive) {
+        if (!video) return;
+        const hiddenOverlayCls = ['opacity-0', 'pointer-events-none', 'absolute', 'inset-0'];
+        if (!isActive) {
+          video.classList.add('hidden');
+          video.classList.remove(...hiddenOverlayCls);
+          video.pause();
+          return;
+        }
+        video.classList.remove('hidden');
+        // 在 HTTP/HTTPS 或已確認支援 Canvas 去背時，把原影片藏於畫布後方（不可 display:none，否則 iOS Safari 會暫停解碼）
+        if (stageKeyingMode === 'canvas' || stageKeyingMode === 'pending-http') {
+          video.classList.add(...hiddenOverlayCls);
+        } else {
+          video.classList.remove(...hiddenOverlayCls);
+        }
+      }
+
+      function stopStageCanvasLoop() {
+        if (stageRafId !== null) {
+          cancelAnimationFrame(stageRafId);
+          stageRafId = null;
+        }
+      }
+
+      function renderKeyedVideoFrame() {
+        stageRafId = null;
+        if (!activePoseVideo || stageKeyingMode === 'svg-filter' || document.hidden) return;
+
+        const canvas = document.getElementById('usagi-stage-canvas');
+        const ctx = getStageCanvasContext();
+        if (!canvas || !ctx) return;
+
+        if (activePoseVideo.readyState >= 2 && activePoseVideo.videoWidth > 0 && activePoseVideo.videoHeight > 0) {
+          const curTime = activePoseVideo.currentTime;
+          if (activePoseVideo !== lastKeyedVideoEl || curTime !== lastKeyedVideoTime) {
+            const cw = canvas.width;
+            const ch = canvas.height;
+            const vw = activePoseVideo.videoWidth;
+            const vh = activePoseVideo.videoHeight;
+            const scale = Math.min(cw / vw, ch / vh);
+            const dw = Math.max(1, Math.round(vw * scale));
+            const dh = Math.max(1, Math.round(vh * scale));
+            const dx = Math.floor((cw - dw) / 2);
+            const dy = Math.floor((ch - dh) / 2);
+
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.drawImage(activePoseVideo, dx, dy, dw, dh);
+
+            try {
+              const frame = ctx.getImageData(dx, dy, dw, dh);
+              const d = frame.data;
+              for (let i = 0, len = d.length; i < len; i += 4) {
+                const sum = d[i] + d[i + 1] + d[i + 2];
+                if (sum <= 38) {
+                  d[i + 3] = 0;
+                } else if (sum < 81) {
+                  d[i + 3] = sum * 6 - 230;
+                }
+              }
+              ctx.putImageData(frame, dx, dy);
+
+              if (stageKeyingMode !== 'canvas') {
+                stageKeyingMode = 'canvas';
+                applyVideoDisplayMode(activePoseVideo, true);
+              }
+              canvas.classList.remove('hidden');
+              lastKeyedVideoEl = activePoseVideo;
+              lastKeyedVideoTime = curTime;
+            } catch (err) {
+              // 若在 file:// 遭遇瀏覽器跨網域限制，自動退回原本的 SVG 濾鏡方案
+              stageKeyingMode = 'svg-filter';
+              canvas.classList.add('hidden');
+              applyVideoDisplayMode(activePoseVideo, true);
+              return;
+            }
+          }
+        }
+
+        stageRafId = requestAnimationFrame(renderKeyedVideoFrame);
+      }
+
+      function startStageCanvasLoop() {
+        if (stageKeyingMode === 'svg-filter' || !activePoseVideo) return;
+        if (stageRafId === null) {
+          stageRafId = requestAnimationFrame(renderKeyedVideoFrame);
+        }
+      }
+
       function showPoseVideo(pose) {
         const poseVideos = {
           laptop: document.getElementById('usagi-laptop-video'),
           classic: document.getElementById('usagi-classic-video'),
           phone: document.getElementById('usagi-phone-video'),
         };
+        const canvas = document.getElementById('usagi-stage-canvas');
+        activePoseVideo = pose ? poseVideos[pose] || null : null;
+        lastKeyedVideoEl = null;
+        lastKeyedVideoTime = -1;
+
         Object.entries(poseVideos).forEach(([key, video]) => {
           if (!video) return;
           if (key === pose) {
-            video.classList.remove('hidden');
+            video.muted = true;
+            video.playsInline = true;
+            applyVideoDisplayMode(video, true);
             video.play().catch(() => {});
           } else {
-            video.classList.add('hidden');
-            video.pause();
+            applyVideoDisplayMode(video, false);
           }
         });
-        return Boolean(poseVideos[pose]);
+
+        if (activePoseVideo) {
+          if (stageKeyingMode === 'svg-filter') {
+            if (canvas) canvas.classList.add('hidden');
+            stopStageCanvasLoop();
+          } else {
+            startStageCanvasLoop();
+          }
+        } else {
+          if (canvas) canvas.classList.add('hidden');
+          stopStageCanvasLoop();
+        }
+        return Boolean(activePoseVideo);
       }
+
+      // iOS 省電模式或自動播放受限時，第一次點擊畫面自動喚醒主舞台動畫；背景分頁時暫停畫布省電
+      document.addEventListener(
+        'touchstart',
+        () => {
+          if (activePoseVideo && activePoseVideo.paused) {
+            activePoseVideo.muted = true;
+            activePoseVideo.play().catch(() => {});
+          }
+        },
+        { passive: true }
+      );
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopStageCanvasLoop();
+        } else if (activePoseVideo) {
+          activePoseVideo.play().catch(() => {});
+          startStageCanvasLoop();
+        }
+      });
 
       // -------------------- 自訂頭貼上傳與還原 --------------------
       function applyCustomAvatar(dataUrl) {
